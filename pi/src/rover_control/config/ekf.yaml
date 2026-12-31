@@ -1,0 +1,27 @@
+# Fuses forward speed from the wheel encoders with yaw rate from the MPU-6050 gyro.
+# Input:  /odom, /imu/data_raw    Output: /odometry/filtered and the odom->base_link TF
+ekf_filter_node:
+  ros__parameters:
+    frequency: 20.0
+    sensor_timeout: 0.2
+    two_d_mode: true
+    publish_tf: true
+
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom
+
+    # Order: x y z / roll pitch yaw / vx vy vz / vroll vpitch vyaw / ax ay az
+    odom0: /odom
+    odom0_config: [false, false, false,
+                   false, false, false,
+                   true,  false, false,
+                   false, false, false,
+                   false, false, false]
+
+    imu0: /imu/data_raw
+    imu0_config: [false, false, false,
+                  false, false, false,
+                  false, false, false,
+                  false, false, true,
+                  false, false, false]

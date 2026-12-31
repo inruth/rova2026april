@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Python lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'  # the version named in the README
+      - name: Install flake8
+        run: python -m pip install flake8==7.3.0
+      - name: Check syntax
+        run: python -m compileall -q pi/src/rover_control pi/src/rover_vision
+      - name: Check for real errors only (no style rules)
+        run: flake8 --select=E9,F63,F7,F82 --show-source pi/src/rover_control pi/src/rover_vision
+
+  firmware:
+    name: Arduino Nano firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: '1.4.1'  # same version as the README
+      - name: Install the AVR core
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install arduino:avr
+      - name: Compile
+        run: arduino-cli compile --fqbn arduino:avr:nano --warnings default pi/src/nano_firmware
+
+  ros-build:
+    name: ROS 2 Jazzy build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    container: ros:jazzy
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Without git in the container, checkout falls back to a zip with no submodules.
+      - name: Install git
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+      - name: Check that every submodule is at its recorded commit
+        run: |
+          git config --global --add safe.directory '*'
+          git submodule status --recursive
+          test "$(git submodule status | grep -c '^ ')" -eq "$(git ls-files -s | grep -c '^160000')"
+      # Builds the two rover packages plus the pinned submodules they need.
+      # The other submodules are checked out but not built.
+      - name: Install dependencies
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          mapfile -t paths < <(colcon list --base-paths pi/src --packages-up-to rover_control rover_vision --paths-only)
+          printf '%s\n' "${paths[@]}"
+          rosdep update
+          rosdep install -y --ignore-src --rosdistro jazzy --from-paths "${paths[@]}"
+      - name: Build
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths pi/src --packages-up-to rover_control rover_vision \
+            --event-handlers console_direct+ --cmake-args -DBUILD_TESTING=OFF
+      - name: Smoke check
+        run: |
+          source install/setup.bash
+          for exe in rover_control:serial_bridge rover_control:rover_behavior rover_control:pi_hardware_node \
+                     rover_vision:camera_node rover_vision:vision_processor robot_localization:ekf_node; do
+            ros2 pkg executables "${exe%:*}" | grep -Fx "${exe/:/ }"
+          done
+          for module in rover_control.serial_bridge rover_control.rover_behavior rover_control.pi_hardware_node \
+                        rover_vision.camera_node rover_vision.vision_processor; do
+            python3 -c "import $module; assert callable($module.main)"; echo "$module imports"
+          done
+          ros2 launch rover_control rover_bringup.launch.py --show-args

@@ -1,0 +1,27 @@
+[submodule "pi/src/angles"]
+	path = pi/src/angles
+	url = https://github.com/ros/angles.git
+[submodule "pi/src/diagnostics"]
+	path = pi/src/diagnostics
+	url = https://github.com/ros/diagnostics.git
+[submodule "pi/src/geographic_info"]
+	path = pi/src/geographic_info
+	url = https://github.com/ros-geographic-info/geographic_info.git
+[submodule "pi/src/image_common"]
+	path = pi/src/image_common
+	url = https://github.com/ros-perception/image_common.git
+[submodule "pi/src/image_transport_plugins"]
+	path = pi/src/image_transport_plugins
+	url = https://github.com/ros-perception/image_transport_plugins.git
+[submodule "pi/src/robot_localization"]
+	path = pi/src/robot_localization
+	url = https://github.com/cra-ros-pkg/robot_localization.git
+[submodule "pi/src/ros2_v4l2_camera"]
+	path = pi/src/ros2_v4l2_camera
+	url = https://gitlab.com/boldhearts/ros2_v4l2_camera.git
+[submodule "pi/src/unique_identifier_msgs"]
+	path = pi/src/unique_identifier_msgs
+	url = https://github.com/ros2/unique_identifier_msgs.git
+[submodule "pi/src/vision_opencv"]
+	path = pi/src/vision_opencv
+	url = https://github.com/ros-perception/vision_opencv.git

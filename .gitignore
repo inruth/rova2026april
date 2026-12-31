@@ -1,0 +1,20 @@
+# Compiled ROS 2 folders
+build/
+install/
+log/
+
+# arduino-cli, downloaded on the Pi (see README)
+pi/src/bin/
+
+# Python artifacts
+__pycache__/
+*.pyc
+
+# Neovim / Editor files
+*.swp
+*.swo
+.netrwhist
+.nvim/
+
+# System / OS files
+.DS_Store 
